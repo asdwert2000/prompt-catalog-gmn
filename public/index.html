@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Prompt Catalog</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Единая, отказоустойчивая система тем на чистом CSS -->
+    <style type="text/css">
+        :root, [data-theme="dark"] {
+            --bg: #0B1020;
+            --card: #121A2F;
+            --text: #F5F7FF;
+            --sub: #AAB3C5;
+            --acc1: #7C5CFF;
+            --acc2: #00D4FF;
+            --border: #24304D;
+            --hover: #1A243F;
+            --tag: #1B253F;
+            --modal-overlay: rgba(11, 16, 32, 0.85);
+            --shadow: 0 10px 30px -10px rgba(0, 212, 255, 0.3);
+        }
+        [data-theme="light"] {
+            --bg: #F7F8FC;
+            --card: #FFFFFF;
+            --text: #1E2433;
+            --sub: #667085;
+            --acc1: #5B7CFA;
+            --acc2: #8B5CF6;
+            --border: #EEF2FF;
+            --hover: #F0F4FF;
+            --tag: #F1F3F9;
+            --modal-overlay: rgba(30, 36, 51, 0.4);
+            --shadow: 0 10px 25px -5px rgba(91, 124, 250, 0.08);
+        }
+
+        /* Глобальные служебные классы окраски */
+        .app-bg { background-color: var(--bg) !important; }
+        .app-card { background-color: var(--card) !important; }
+        .app-text { color: var(--text) !important; }
+        .app-sub { color: var(--sub) !important; }
+        .app-border { border-color: var(--border) !important; }
+        .app-tag { background-color: var(--tag) !important; }
+
+        body, nav, div, button, h1, h2, h3, p, span, section, input, textarea, select {
+            transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease, box-shadow 0.25s ease;
+        }
+        .dynamic-shadow { box-shadow: var(--shadow); }
+    </style>
+</head>
+<body class="app-bg app-text font-sans min-h-screen relative">
+
+    <!-- Навигация -->
+    <nav class="border-b app-border app-card sticky top-0 z-40 px-6 py-4 flex justify-between items-center opacity-95">
+        <div class="text-xl font-bold" style="background: linear-gradient(to right, var(--acc1), var(--acc2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            <i class="fa-solid fa-wand-magic-sparkles mr-2" style="color: var(--acc1);"></i>PromptHub
+        </div>
+        
+        <!-- Сегмент-переключатель тем -->
+        <div class="flex items-center gap-4">
+            <div class="flex app-bg border app-border p-1 rounded-xl gap-1 text-xs font-semibold">
+                <button onclick="changeTheme('dark')" id="theme-btn-dark" class="px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-moon text-[11px]"></i> Dark AI
+                </button>
+                <button onclick="changeTheme('light')" id="theme-btn-light" class="px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-sun text-[11px]"></i> Light Clean
+                </button>
+            </div>
+
+            <a href="/panel.html" class="app-card hover:opacity-80 app-text text-sm px-4 py-2 rounded-xl transition border app-border font-medium">
+                <i class="fa-solid fa-lock mr-2" style="color: var(--acc1);"></i>Админка
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-10">
+        <!-- Шапка -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-extrabold mb-4 tracking-tight">
+                Коллекция лучших <span style="background: linear-gradient(to right, var(--acc1), var(--acc2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">AI промптов</span>
+            </h1>
+            <p class="app-sub max-w-xl mx-auto text-sm md:text-base">Копируйте готовые конфигурации для Midjourney, ChatGPT, Sora и Gemini.</p>
+        </header>
+
+        <!-- Блок двухуровневых фильтров -->
+        <div class="flex flex-col gap-4 items-center mb-12 app-card p-5 rounded-2xl border app-border max-w-3xl mx-auto shadow-sm">
+            <!-- Типы -->
+            <div class="flex flex-wrap justify-center items-center gap-2" id="type-filters">
+                <span class="text-[11px] font-bold app-sub uppercase tracking-wider mr-2">Тип:</span>
+                <button onclick="setTypeFilter('all', event)" class="type-btn px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer border border-transparent text-white" style="background-color: var(--acc1);">Все</button>
+                <button onclick="setTypeFilter('text', event)" class="type-btn app-card hover:opacity-80 border app-border app-sub px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer">Текст</button>
+                <button onclick="setTypeFilter('image', event)" class="type-btn app-card hover:opacity-80 border app-border app-sub px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer">Картинки</button>
+                <button onclick="setTypeFilter('video', event)" class="type-btn app-card hover:opacity-80 border app-border app-sub px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer">Видео</button>
+            </div>
+            <!-- Модели -->
+            <div class="flex flex-wrap justify-center items-center gap-2" id="model-filters">
+                <span class="text-[11px] font-bold app-sub uppercase tracking-wider mr-2">Нейросеть:</span>
+                <button onclick="setModelFilter('all', event)" class="model-btn px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer border border-transparent text-white" style="background-color: var(--acc2);">Все</button>
+                <button onclick="setModelFilter('ChatGPT', event)" class="model-btn app-card hover:opacity-80 border app-border app-sub px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer">ChatGPT</button>
+                <button onclick="setModelFilter('Midjourney', event)" class="model-btn app-card hover:opacity-80 border app-border app-sub px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer">Midjourney</button>
+                <button onclick="setModelFilter('Gemini (NanoBanana)', event)" class="model-btn app-card hover:opacity-80 border app-border app-sub px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer">Gemini (NanoBanana)</button>
+            </div>
+        </div>
+
+        <!-- Сетка -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="catalog-grid"></div>
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО -->
+    <div id="details-modal" style="background-color: var(--modal-overlay);" class="fixed inset-0 backdrop-blur-md hidden items-center justify-center z-50 p-4 transition-all duration-300 opacity-0">
+        <div class="app-card border app-border rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col md:flex-row relative">
+            
+            <button onclick="closeModal()" class="absolute top-4 right-4 app-bg hover:opacity-80 app-text p-2.5 rounded-full z-10 transition cursor-pointer border app-border">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="w-full md:w-1/2 app-bg flex items-center justify-center p-4 min-h-[300px] md:max-h-[90vh] overflow-y-auto border-b md:border-b-0 md:border-r app-border" id="modal-media-container"></div>
+
+            <div class="w-full md:w-1/2 p-6 md:p-8 flex flex-col justify-between overflow-y-auto max-h-[50vh] md:max-h-[90vh]">
+                <div>
+                    <div class="flex gap-2 mb-4">
+                        <span id="modal-model" class="text-xs font-semibold px-2.5 py-1 app-tag app-text rounded-md border app-border"></span>
+                        <span id="modal-type" class="text-xs font-semibold px-2.5 py-1 rounded-md border uppercase tracking-wider" style="background-color: rgba(124,92,255,0.1); color: var(--acc1); border-color: rgba(124,92,255,0.2);"></span>
+                    </div>
+                    <h2 id="modal-title" class="text-2xl font-bold mb-6 app-text tracking-tight"></h2>
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold app-sub uppercase tracking-wider">Технический промпт:</label>
+                        <div class="app-bg p-4 rounded-xl border app-border font-mono text-sm app-text select-all whitespace-pre-wrap break-words leading-relaxed" id="modal-prompt-text"></div>
+                    </div>
+                </div>
+                <div class="mt-8">
+                    <button id="modal-copy-btn" class="w-full hover:opacity-90 text-white font-semibold py-3.5 rounded-xl transition shadow-lg flex items-center justify-center gap-2 cursor-pointer" style="background: linear-gradient(to right, var(--acc1), var(--acc2));">
+                        <i class="fa-regular fa-copy"></i> Копировать промпт
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let allPrompts = [];
+        let currentType = 'all';
+        let currentModel = 'all';
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('site-theme') || 'dark';
+            changeTheme(savedTheme);
+        }
+
+        function changeTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            localStorage.setItem('site-theme', themeName);
+
+            const darkBtn = document.getElementById('theme-btn-dark');
+            const lightBtn = document.getElementById('theme-btn-light');
+
+            if (themeName === 'dark') {
+                darkBtn.style.backgroundColor = 'var(--acc1)';
+                darkBtn.style.color = '#ffffff';
+                lightBtn.style.backgroundColor = 'transparent';
+                lightBtn.className = "px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5 app-sub hover:app-text";
+            } else {
+                lightBtn.style.backgroundColor = 'var(--acc1)';
+                lightBtn.style.color = '#ffffff';
+                darkBtn.style.backgroundColor = 'transparent';
+                darkBtn.className = "px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5 app-sub hover:app-text";
+            }
+        }
+
+        async function fetchPrompts() {
+            try {
+                const res = await fetch('/api/prompts');
+                allPrompts = await res.json();
+                renderPrompts(allPrompts);
+            } catch (err) {
+                console.error("Ошибка загрузки каталога:", err);
+            }
+        }
+
+        function renderPrompts(prompts) {
+            const grid = document.getElementById('catalog-grid');
+            grid.innerHTML = '';
+
+            if(prompts.length === 0) {
+                grid.innerHTML = `<p class="col-span-full text-center app-sub py-10">Нет промптов по выбранным фильтрам...</p>`;
+                return;
+            }
+
+            prompts.forEach(p => {
+                const card = document.createElement('div');
+                card.className = "app-card border app-border rounded-2xl overflow-hidden dynamic-shadow flex flex-col justify-between transition duration-300 cursor-pointer group text-left hover:opacity-95";
+                card.style.hoverBorderColor = "var(--acc1)";
+                card.setAttribute('onclick', `openModal(${p.id})`);
+                
+                let mediaPreview = '';
+                if (p.type === 'image') {
+                    mediaPreview = `<div class="w-full h-48 overflow-hidden border-b app-border relative app-bg">
+                                        <img src="${p.outputUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500'}" class="w-full h-full object-cover group-hover:scale-103 transition duration-500">
+                                    </div>`;
+                } else if (p.type === 'video') {
+                    mediaPreview = `
+                        <div class="relative w-full h-48 app-bg flex items-center justify-center border-b app-border">
+                            <video src="${p.outputUrl}" class="w-full h-full object-cover" muted></video>
+                            <div class="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/10 transition">
+                                <i class="fa-solid fa-circle-play text-3xl text-white/90"></i>
+                            </div>
+                        </div>`;
+                } else {
+                    mediaPreview = `
+                        <div class="p-4 app-bg text-xs font-mono border-b app-border h-48 overflow-hidden relative text-left">
+                            <span class="app-sub">// Результат ответа:</span><br><span class="app-text" style="opacity: 0.8;">${p.outputUrl || 'Текстовый ответ модели...'}</span>
+                            <div class="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-[var(--bg)] to-transparent"></div>
+                        </div>`;
+                }
+
+                card.innerHTML = `
+                    <div>
+                        ${mediaPreview}
+                        <div class="p-5">
+                            <div class="flex gap-2 mb-3">
+                                <span class="text-xs font-semibold px-2 py-0.5 app-tag app-text border app-border rounded">${p.model}</span>
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded uppercase border" style="background-color: rgba(124,92,255,0.1); color: var(--acc1); border-color: rgba(124,92,255,0.2);">${p.type}</span>
+                            </div>
+                            <h3 class="text-lg font-bold mb-2 app-text line-clamp-1">${p.title}</h3>
+                            <p class="text-sm app-sub font-mono line-clamp-2">${p.promptText}</p>
+                        </div>
+                    </div>
+                    <div class="px-5 pb-5 pt-2 text-xs font-semibold flex items-center gap-1" style="color: var(--acc1);">
+                        Подробнее <i class="fa-solid fa-arrow-right text-[10px] transform group-hover:translate-x-1 transition"></i>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function setTypeFilter(type, event) {
+            document.querySelectorAll('#type-filters .type-btn').forEach(btn => {
+                btn.className = "type-btn app-card hover:opacity-80 border app-border app-sub px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer";
+                btn.style.backgroundColor = ''; btn.style.color = '';
+            });
+            event.target.className = "type-btn text-white px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer border border-transparent";
+            event.target.style.backgroundColor = 'var(--acc1)';
+            currentType = type;
+            applyCombinedFilters();
+        }
+
+        function setModelFilter(model, event) {
+            document.querySelectorAll('#model-filters .model-btn').forEach(btn => {
+                btn.className = "model-btn app-card hover:opacity-80 border app-border app-sub px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer";
+                btn.style.backgroundColor = ''; btn.style.color = '';
+            });
+            event.target.className = "model-btn text-white px-4 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer border border-transparent";
+            event.target.style.backgroundColor = 'var(--acc2)';
+            currentModel = model;
+            applyCombinedFilters();
+        }
+
+// --- Комбинированная логика фильтрации ---
+        function applyCombinedFilters() {
+            let filtered = allPrompts;
+
+            if (currentType !== 'all') {
+                filtered = filtered.filter(p => p.type === currentType);
+            }
+
+            if (currentModel !== 'all') {
+                // ИСКУССТВЕННЫЙ ИНТЕЛЛЕКТ: Ищем вхождение строки вместо строгого равенства,
+                // чтобы "ChatGPT" находил "ChatGPT (GPT-4o)", "ChatGPT (DALL-E 3)" и т.д.
+                filtered = filtered.filter(p => p.model.includes(currentModel));
+            }
+
+            renderPrompts(filtered);
+        }
+
+        function openModal(id) {
+            const promptData = allPrompts.find(p => p.id === id);
+            if (!promptData) return;
+
+            const modal = document.getElementById('details-modal');
+            const mediaContainer = document.getElementById('modal-media-container');
+
+            document.getElementById('modal-title').textContent = promptData.title;
+            document.getElementById('modal-model').textContent = promptData.model;
+            document.getElementById('modal-type').textContent = promptData.type;
+            document.getElementById('modal-prompt-text').textContent = promptData.promptText;
+            document.getElementById('modal-copy-btn').setAttribute('onclick', `copyFromModal(\`${promptData.promptText.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)`);
+
+            mediaContainer.innerHTML = '';
+            if (promptData.type === 'image') {
+                mediaContainer.innerHTML = `<img src="${promptData.outputUrl}" class="max-w-full max-h-[80vh] object-contain rounded-lg shadow-lg">`;
+            } else if (promptData.type === 'video') {
+                mediaContainer.innerHTML = `<video src="${promptData.outputUrl}" class="max-w-full max-h-[80vh] object-contain rounded-lg" controls autoplay loop></video>`;
+            } else {
+                mediaContainer.innerHTML = `
+                    <div class="w-full h-full min-h-[250px] p-5 app-card border app-border rounded-xl font-mono text-sm app-text overflow-y-auto whitespace-pre-wrap text-left">
+                        <span class="app-sub">// Полный ответ нейросети:</span>\n\n${promptData.outputUrl || 'Данные отсутствуют'}
+                    </div>`;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => { modal.classList.remove('opacity-0'); }, 10);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('details-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.remove('flex'); modal.classList.add('hidden');
+                document.body.style.overflow = ''; mediaContainer.innerHTML = '';
+            }, 300);
+        }
+
+        document.getElementById('details-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+        function copyFromModal(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById('modal-copy-btn');
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = `<i class="fa-solid fa-check"></i> Скопировано в буфер!`;
+                btn.style.background = 'linear-gradient(to right, #10B981, #059669)';
+                setTimeout(() => { btn.innerHTML = originalHTML; btn.style.background = ''; }, 2000);
+            });
+        }
+
+        initTheme();
+        window.onload = fetchPrompts;
+    </script>
+</body>
+</html>

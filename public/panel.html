@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель управления промптами</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Точно такой же блок стилей для бесшовного применения тем -->
+    <style type="text/css">
+        :root, [data-theme="dark"] {
+            --bg: #0B1020;
+            --card: #121A2F;
+            --text: #F5F7FF;
+            --sub: #AAB3C5;
+            --acc1: #7C5CFF;
+            --acc2: #00D4FF;
+            --border: #24304D;
+            --hover: #1A243F;
+            --tag: #1B253F;
+        }
+        [data-theme="light"] {
+            --bg: #F7F8FC;
+            --card: #FFFFFF;
+            --text: #1E2433;
+            --sub: #667085;
+            --acc1: #5B7CFA;
+            --acc2: #8B5CF6;
+            --border: #EEF2FF;
+            --hover: #F0F4FF;
+            --tag: #F1F3F9;
+        }
+        .app-bg { background-color: var(--bg) !important; }
+        .app-card { background-color: var(--card) !important; }
+        .app-text { color: var(--text) !important; }
+        .app-sub { color: var(--sub) !important; }
+        .app-border { border-color: var(--border) !important; }
+        .app-tag { background-color: var(--tag) !important; }
+
+        body, nav, div, button, h1, h2, h3, p, span, section, input, textarea, select {
+            transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease;
+        }
+    </style>
+</head>
+<body class="app-bg app-text font-sans min-h-screen flex flex-col items-center p-6 relative">
+
+    <!-- ОКНО ВХОДА -->
+    <div id="auth-gate" class="fixed inset-0 app-bg z-50 flex items-center justify-center p-4">
+        <div class="app-card border app-border p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center">
+            <div class="w-12 h-12 app-bg border app-border text-cyan-400 rounded-xl flex items-center justify-center text-xl mx-auto mb-4">
+                <i class="fa-solid fa-lock" style="color: var(--acc1);"></i>
+            </div>
+            <h2 class="text-xl font-bold mb-2 app-text">Вход в панель управления</h2>
+            <p class="text-xs app-sub mb-6">Введите административный пароль доступа</p>
+            
+            <form id="login-form" class="space-y-4">
+                <input type="password" id="admin-password" required placeholder="Введите пароль..." 
+                       class="w-full app-bg border app-border rounded-xl px-4 py-2.5 text-center focus:outline-none app-text tracking-widest text-lg">
+                <button type="submit" class="w-full text-white font-medium py-2.5 rounded-xl transition cursor-pointer" style="background-color: var(--acc1);">
+                    Подтвердить
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ИНТЕРФЕЙС АДМИНКИ -->
+    <div id="admin-content" class="w-full max-w-4xl space-y-10 hidden">
+        
+        <!-- Верхний блок переключателя тем внутри админки -->
+        <div class="flex justify-end items-center gap-4">
+            <div class="flex app-bg border app-border p-1 rounded-xl gap-1 text-xs font-semibold">
+                <button onclick="changeTheme('dark')" id="theme-btn-dark" class="px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-moon text-[11px]"></i> Dark AI
+                </button>
+                <button onclick="changeTheme('light')" id="theme-btn-light" class="px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-sun text-[11px]"></i> Light Clean
+                </button>
+            </div>
+        </div>
+
+        <!-- Форма -->
+        <div class="app-card border app-border p-8 rounded-2xl shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h1 id="form-mode-title" class="text-2xl font-bold app-text"><i class="fa-solid fa-plus mr-2" style="color: var(--acc1);"></i>Новая публикация</h1>
+                <div class="flex items-center gap-4">
+                    <button onclick="logOut()" class="text-xs text-rose-400 hover:underline cursor-pointer">Выйти</button>
+                    <a href="/" class="text-sm app-sub hover:opacity-80 transition"><i class="fa-solid fa-arrow-left mr-1"></i> В каталог</a>
+                </div>
+            </div>
+
+            <form id="main-prompt-form" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-medium app-sub mb-1.5">Название промпта</label>
+                    <input type="text" id="p-title" required placeholder="Например: Портрет кота в неоновом стиле" 
+                           class="w-full app-bg border app-border rounded-xl px-4 py-2.5 focus:outline-none app-text">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium app-sub mb-1.5">Тип контента</label>
+                        <select id="p-type" class="w-full app-bg border app-border rounded-xl px-4 py-2.5 focus:outline-none app-text cursor-pointer">
+                            <option value="image" class="app-card app-text">Картинка</option>
+                            <option value="text" class="app-card app-text">Текст</option>
+                            <option value="video" class="app-card app-text">Видео</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium app-sub mb-1.5">Нейросеть</label>
+                        <select id="p-model" class="w-full app-bg border app-border rounded-xl px-4 py-2.5 focus:outline-none app-text cursor-pointer">
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium app-sub mb-1.5">Технический промпт</label>
+                    <textarea id="p-text" required rows="4" placeholder="Вставьте сюда ваш prompt..." 
+                              class="w-full app-bg border app-border rounded-xl px-4 py-2.5 focus:outline-none font-mono text-sm app-text"></textarea>
+                </div>
+
+                <div id="wrapper-file-input">
+                    <label class="block text-sm font-medium app-sub mb-1.5">Загрузить арт с компьютера</label>
+                    <input type="file" id="p-file" accept="image/*"
+                           class="w-full text-sm app-sub file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:cursor-pointer border app-border p-2 rounded-xl app-bg file:bg-[var(--border)] file:text-[var(--text)]">
+                </div>
+
+                <div>
+                    <label id="label-output-text" class="block text-sm font-medium app-sub mb-1.5">Ссылка на результат / Текст ответа</label>
+                    <input type="text" id="p-output" placeholder="Вставьте ссылку или текст ответа" 
+                           class="w-full app-bg border app-border rounded-xl px-4 py-2.5 focus:outline-none app-text">
+                </div>
+
+                <div class="flex gap-4">
+                    <button type="submit" id="submit-btn" class="flex-1 text-white font-medium py-3 rounded-xl transition shadow-lg cursor-pointer" style="background: linear-gradient(to right, var(--acc1), var(--acc2));">
+                        Опубликовать в каталог
+                    </button>
+                    <button type="button" id="cancel-edit-btn" onclick="cancelEditing()" class="hidden app-bg hover:opacity-80 app-text font-medium py-3 px-6 rounded-xl transition border app-border cursor-pointer">
+                        Отмена
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- УПРАВЛЕНИЕ ПРОМПТАМИ -->
+        <div class="app-card border app-border p-8 rounded-2xl shadow-2xl">
+            <h2 class="text-xl font-bold app-text mb-6"><i class="fa-solid fa-list mr-2" style="color: var(--acc1);"></i>Управление промптами</h2>
+            <div class="divide-y app-border space-y-4" id="admin-prompts-list"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const modelsList = {
+            image: ['ChatGPT (DALL-E 3)', 'Midjourney v6', 'Gemini (NanoBanana)', 'Stable Diffusion XL', 'Flux.1'],
+            text: ['ChatGPT (GPT-5.5)', 'Claude Sonnet', 'Gemini'],
+            video: ['Sora (OpenAI)', 'Runway Gen-3', 'Luma Dream Machine', 'Kling AI', 'VEO']
+        };
+
+        const typeSelect = document.getElementById('p-type');
+        const modelSelect = document.getElementById('p-model');
+        const fileWrapper = document.getElementById('wrapper-file-input');
+        const labelOutput = document.getElementById('label-output-text');
+        const promptForm = document.getElementById('main-prompt-form');
+        
+        let loadedPrompts = [];
+        let editingPromptId = null;
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('site-theme') || 'dark';
+            changeTheme(savedTheme);
+        }
+
+        function changeTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            localStorage.setItem('site-theme', themeName);
+
+            const darkBtn = document.getElementById('theme-btn-dark');
+            const lightBtn = document.getElementById('theme-btn-light');
+
+            if (!darkBtn || !lightBtn) return;
+
+            if (themeName === 'dark') {
+                darkBtn.style.backgroundColor = 'var(--acc1)'; darkBtn.style.color = '#ffffff';
+                lightBtn.style.backgroundColor = 'transparent';
+                lightBtn.className = "px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5 app-sub hover:app-text";
+            } else {
+                lightBtn.style.backgroundColor = 'var(--acc1)'; lightBtn.style.color = '#ffffff';
+                darkBtn.style.backgroundColor = 'transparent';
+                darkBtn.className = "px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5 app-sub hover:app-text";
+            }
+        }
+
+        function checkLocalAuth() {
+            const savedPassword = sessionStorage.getItem('admin_pass');
+            if (savedPassword === '123') {
+                document.getElementById('auth-gate').classList.add('hidden');
+                document.getElementById('admin-content').classList.remove('hidden');
+                loadPromptsForManagement();
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (document.getElementById('admin-password').value === '123') {
+                sessionStorage.setItem('admin_pass', '123');
+                document.getElementById('auth-gate').classList.add('hidden');
+                document.getElementById('admin-content').classList.remove('hidden');
+                loadPromptsForManagement();
+            } else {
+                alert('Неверный пароль!');
+            }
+        });
+
+        function logOut() { sessionStorage.removeItem('admin_pass'); window.location.reload(); }
+
+        function renderFormInterface() {
+            const currentType = typeSelect.value;
+            modelSelect.innerHTML = '';
+            modelsList[currentType].forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m; opt.textContent = m;
+                opt.className = "app-card app-text";
+                modelSelect.appendChild(opt);
+            });
+
+            if (currentType === 'image') {
+                fileWrapper.style.display = 'block';
+                labelOutput.textContent = 'Или укажите прямую ссылку на картинку из сети:';
+            } else {
+                fileWrapper.style.display = 'none';
+                document.getElementById('p-file').value = '';
+                labelOutput.textContent = currentType === 'video' ? 'Ссылка на видеоролик (URL):' : 'Текстовый ответ нейросети:';
+            }
+        }
+
+        typeSelect.addEventListener('change', renderFormInterface);
+
+        function convertFileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader(); reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result); reader.onerror = e => reject(e);
+            });
+        }
+
+        function startEditPrompt(id) {
+            const p = loadedPrompts.find(item => item.id === id);
+            if (!p) return;
+            editingPromptId = id;
+
+            document.getElementById('p-title').value = p.title;
+            document.getElementById('p-type').value = p.type;
+            renderFormInterface();
+            document.getElementById('p-model').value = p.model;
+            document.getElementById('p-text').value = p.promptText;
+            document.getElementById('p-output').value = (p.type === 'image' && p.outputUrl.startsWith('data:')) ? '' : p.outputUrl;
+
+            document.getElementById('form-mode-title').innerHTML = `<i class="fa-solid fa-pen-to-square mr-2 text-amber-400"></i>Редактирование промпта`;
+            document.getElementById('submit-btn').textContent = 'Сохранить изменения';
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelEditing() {
+            editingPromptId = null; promptForm.reset(); renderFormInterface();
+            document.getElementById('form-mode-title').innerHTML = `<i class="fa-solid fa-plus mr-2" style="color: var(--acc1);"></i>Новая публикация`;
+            document.getElementById('submit-btn').textContent = 'Опубликовать в каталог';
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+        }
+
+        promptForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            let finalResultData = document.getElementById('p-output').value;
+            const fileInput = document.getElementById('p-file');
+
+            if (typeSelect.value === 'image' && fileInput.files.length > 0) {
+                try { finalResultData = await convertFileToBase64(fileInput.files[0]); } catch (err) { return; }
+            } else if (editingPromptId && typeSelect.value === 'image' && !finalResultData) {
+                const original = loadedPrompts.find(item => item.id === editingPromptId);
+                if (original) finalResultData = original.outputUrl;
+            }
+
+            const jsonPayload = {
+                title: document.getElementById('p-title').value,
+                model: modelSelect.value, type: typeSelect.value,
+                promptText: document.getElementById('p-text').value, outputUrl: finalResultData
+            };
+
+            const endpointUrl = editingPromptId ? `/api/prompts/${editingPromptId}` : '/api/prompts';
+            const httpMethod = editingPromptId ? 'PUT' : 'POST';
+
+            try {
+                const response = await fetch(endpointUrl, {
+                    method: httpMethod,
+                    headers: { 'Content-Type': 'application/json', 'x-admin-password': sessionStorage.getItem('admin_pass') },
+                    body: JSON.stringify(jsonPayload)
+                });
+                if ((await response.json()).success) {
+                    alert('Успешно сохранено!'); cancelEditing(); loadPromptsForManagement();
+                }
+            } catch (err) { alert('Ошибка связи с сервером.'); }
+        });
+
+        async function loadPromptsForManagement() {
+            const listContainer = document.getElementById('admin-prompts-list');
+            listContainer.innerHTML = '';
+            try {
+                const res = await fetch('/api/prompts');
+                loadedPrompts = await res.json();
+                if(loadedPrompts.length === 0) {
+                    listContainer.innerHTML = '<p class="app-sub text-sm py-2">Промптов пока нет.</p>'; return;
+                }
+                loadedPrompts.forEach(p => {
+                    const item = document.createElement('div');
+                    item.className = "flex justify-between items-center pt-4 first:pt-0 gap-4 app-border border-b last:border-b-0 pb-4";
+                    item.innerHTML = `
+                        <div class="truncate flex-1">
+                            <h4 class="font-bold app-text text-sm truncate">${p.title}</h4>
+                            <p class="text-xs app-sub truncate">${p.model} • <span class="uppercase font-mono text-[10px]" style="color:var(--acc1);">${p.type}</span></p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="startEditPrompt(${p.id})" class="hover:opacity-80 border px-3 py-2 rounded-xl text-xs transition cursor-pointer flex items-center gap-1.5 text-amber-500 border-amber-500/30">
+                                <i class="fa-regular fa-pen-to-square"></i> Изменить
+                            </button>
+                            <button onclick="deletePrompt(${p.id}, '${p.title.replace(/'/g, "\\'")}')" class="hover:opacity-80 border px-3 py-2 rounded-xl text-xs transition cursor-pointer flex items-center gap-1.5 text-rose-500 border-rose-500/30">
+                                <i class="fa-regular fa-trash-can"></i> Удалить
+                            </button>
+                        </div>
+                    `;
+                    listContainer.appendChild(item);
+                });
+            } catch (err) {}
+        }
+
+        async function deletePrompt(id, title) {
+            if (!confirm(`Удалить промпт: "${title}"?`)) return;
+            if (editingPromptId === id) cancelEditing();
+            try {
+                const response = await fetch(`/api/prompts/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'x-admin-password': sessionStorage.getItem('admin_pass') }
+                });
+                if ((await response.json()).success) { loadPromptsForManagement(); }
+            } catch (err) {}
+        }
+
+        initTheme(); checkLocalAuth(); renderFormInterface();
+    </script>
+</body>
+</html>
