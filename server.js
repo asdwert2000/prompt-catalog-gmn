@@ -2,7 +2,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const app = express();
-const PORT = 3500;
+const PORT = process.env.PORT || 3000;
 
 // Настройка лимитов объема данных
 app.use(express.json({ limit: '50mb' }));
